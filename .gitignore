@@ -1,0 +1,12 @@
+.env
+*.db
+*.log
+token.txt
+gemini_key.txt
+users.json
+replies.json
+__pycache__/
+*.pyc
+venv/
+.venv/
+config.py
