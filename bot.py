@@ -4,8 +4,10 @@ import urllib.parse
 import json
 import time
 import threading
+import os
 
-from config import BOT_TOKEN, GEMINI_KEY
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+GEMINI_KEY = os.getenv("GEMINI_KEY", "")
 
 MODEL = "gemini-flash-lite-latest"
 
