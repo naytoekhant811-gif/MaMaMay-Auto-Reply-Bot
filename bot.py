@@ -397,11 +397,12 @@ def handle_message(message):
             try:
                 import random
                 reactions = ["❤️", "🥰", "😍", "💖", "💗", "💕", "✨", "🌟", "🦋", "🎀", "😘", "😊", "🫶", "🔥", "🤍", "💜", "💙", "🥳"]
-                request(TG_API + "setMessageReaction", {
+                result = request(TG_API + "setMessageReaction", {
                     "chat_id": chat_id,
                     "message_id": message_id,
                     "reaction": [{"type": "emoji", "emoji": random.choice(reactions)}]
                 })
+                print("REACTION RESULT:", result)
             except Exception as e:
                 print("REACTION ERROR:", repr(e))
             send_welcome(chat_id, name)
