@@ -189,10 +189,19 @@ def save_replies(data):
 MAIN_GP = "https://t.me/+xWH_aaY_M2liY2E1"
 OWNER_LINK = "https://t.me/nullxryn7"
 
+_bot_info_cache = None
+_bot_photo_cache = None
+
 def get_bot_info():
-    return request(TG_API + "getMe")["result"]
+    global _bot_info_cache
+    if _bot_info_cache is None:
+        _bot_info_cache = request(TG_API + "getMe")["result"]
+    return _bot_info_cache
 
 def get_bot_photo():
+    global _bot_photo_cache
+    if _bot_photo_cache is not None:
+        return _bot_photo_cache
     try:
         bot = get_bot_info()
         photos = request(
@@ -200,7 +209,8 @@ def get_bot_photo():
             urllib.parse.urlencode({"user_id": bot["id"], "limit": 1})
         )["result"]["photos"]
         if photos:
-            return photos[0][-1]["file_id"]
+            _bot_photo_cache = photos[0][-1]["file_id"]
+            return _bot_photo_cache
     except Exception as e:
         print("BOT PHOTO ERROR:", repr(e))
     return None
@@ -227,21 +237,33 @@ def welcome_keyboard(username):
     }
 
 def send_welcome(chat_id, name):
-    bot = get_bot_info()
-    caption = welcome_text(name)
-    keyboard = welcome_keyboard(bot["username"])
-    photo = get_bot_photo()
+    first = request(TG_API + "sendMessage", {
+        "chat_id": chat_id,
+        "text": "♡ Hello..."
+    })
+    message_id = first["result"]["message_id"]
 
-    if photo:
-        request(TG_API + "sendPhoto", {
-            "chat_id": chat_id, "photo": photo,
-            "caption": caption, "reply_markup": keyboard
+    frames = [
+        "♡ Hello, " + name + " 💗",
+        "🎀 Welcome to Ma Ma May Bot 🎀"
+    ]
+
+    for frame in frames:
+        time.sleep(0.5)
+        request(TG_API + "editMessageText", {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": frame
         })
-    else:
-        request(TG_API + "sendMessage", {
-            "chat_id": chat_id, "text": caption,
-            "reply_markup": keyboard
-        })
+
+    time.sleep(0.5)
+    bot = get_bot_info()
+    request(TG_API + "editMessageText", {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "text": welcome_text(name),
+        "reply_markup": welcome_keyboard(bot["username"])
+    })
 
 def handle_callback(callback):
     try:
@@ -372,6 +394,16 @@ def handle_message(message):
                 answer = "Reply မထည့်ရသေးပါဘူး။"
 
         elif text.split()[0].split("@")[0] == "/start":
+            try:
+                import random
+                reactions = ["❤️", "🥰", "😍", "💖", "💗", "💕", "✨", "🌟", "🦋", "🎀", "😘", "😊", "🫶", "🔥", "🤍", "💜", "💙", "🥳"]
+                request(TG_API + "setMessageReaction", {
+                    "chat_id": chat_id,
+                    "message_id": message_id,
+                    "reaction": [{"type": "emoji", "emoji": random.choice(reactions)}]
+                })
+            except Exception as e:
+                print("REACTION ERROR:", repr(e))
             send_welcome(chat_id, name)
             print("Welcome sent:", name)
             return
