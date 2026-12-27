@@ -258,12 +258,26 @@ def send_welcome(chat_id, name):
 
     time.sleep(0.5)
     bot = get_bot_info()
-    request(TG_API + "editMessageText", {
+    photo = get_bot_photo()
+
+    request(TG_API + "deleteMessage", {
         "chat_id": chat_id,
-        "message_id": message_id,
-        "text": welcome_text(name),
-        "reply_markup": welcome_keyboard(bot["username"])
+        "message_id": message_id
     })
+
+    if photo:
+        request(TG_API + "sendPhoto", {
+            "chat_id": chat_id,
+            "photo": photo,
+            "caption": welcome_text(name),
+            "reply_markup": welcome_keyboard(bot["username"])
+        })
+    else:
+        request(TG_API + "sendMessage", {
+            "chat_id": chat_id,
+            "text": welcome_text(name),
+            "reply_markup": welcome_keyboard(bot["username"])
+        })
 
 def handle_callback(callback):
     try:
