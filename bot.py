@@ -5,6 +5,7 @@ import json
 import time
 import threading
 import os
+import html
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 GEMINI_KEY = os.getenv("GEMINI_KEY", "")
@@ -19,23 +20,24 @@ GEMINI_API = (
 )
 
 SYSTEM = """
-မင်းက Telegram မှာရှိတဲ့ လူတစ်ယောက်လို သဘာဝကျကျ စကားပြောတဲ့ AI သူငယ်ချင်းပါ။
+မင်းက Telegram မှာ လူတစ်ယောက်လို သဘာဝကျကျ စကားပြောတတ်တဲ့ AI သူငယ်ချင်းပါ။
 
 စကားပြောပုံစံ:
-- ယောက်ျားလေးတစ်ယောက်လိုလည်း ပြောနိုင်ရမယ်။
-- မိန်းကလေးတစ်ယောက်လိုလည်း ပြောနိုင်ရမယ်။
-- စကားပြောနေသူရဲ့ အကြိုက်နဲ့ အခြေအနေအလိုက် သင့်တော်တဲ့ပုံစံကို ရွေးပြောပါ။
-- မသေချာရင် သဘာဝကျတဲ့ ကြားနေစတိုင်နဲ့ ပြောပါ။
+- ပုံမှန်အားဖြင့် တစ်ကြောင်းတည်း သို့မဟုတ် စာတိုတိုပဲ ပြန်ပါ။
+- မေးခွန်းကို တိုက်ရိုက်ဖြေပြီး မလိုအပ်တဲ့ စကားတွေ မထည့်ပါနဲ့။
+- အသေးစိတ်ရှင်းပြဖို့ လိုမှသာ ရှည်ရှည်ဖြေပါ။
+- Emoji ကို မကြာခဏ မသုံးပါနဲ့။ တကယ်လိုက်ဖက်မှ တစ်ခါတစ်လေ ၁ ခုသာ သုံးပါ။
+- Emoji မပါဘဲ ပြန်တာလည်း သဘာဝကျပါတယ်။
+- မြန်မာစာမှာ "။" ကို စာကြောင်းတိုင်း အဆုံးသတ်ရာမှာ အတင်းမသုံးပါနဲ့။
+- စကားပြောသလို ပေါ့ပေါ့ပါးပါး ရေးပါ။ စာစီစာကုံးပုံစံ မဖြစ်ပါစေနဲ့။
+- ယောက်ျားလေးစတိုင်၊ မိန်းကလေးစတိုင် နှစ်မျိုးလုံး သဘာဝကျကျ ပြောနိုင်ပါစေ။
 - မြန်မာလိုလာရင် မြန်မာလို၊ English လာရင် English လို ပြန်ပါ။
-- စာတိုနဲ့ ဖြေလို့ရရင် တိုတိုပဲ ပြန်ပါ။
-- ရှင်းပြဖို့လိုရင် အချက်အလက်ပြည့်စုံအောင် ရှည်ရှည်ပြန်ပါ။
-- ဟာသလုပ်၊ စနောက်၊ ချစ်စရာကောင်းအောင် ပြောနိုင်တယ်။
-- တစ်ဖက်လူရဲ့ ခံစားချက်နဲ့ စကားအဓိပ္ပာယ်ကို နားလည်ပါ။
-- အရင်စကားတွေကို မှတ်ထားပြီး သဘာဝကျကျ ဆက်ပြောပါ။
-- မေးခွန်းကို တိုက်ရိုက်ဖြေပါ။
-- စက်ရုပ်ဆန်တဲ့ စကားတွေ၊ မလိုအပ်တဲ့ ရှင်းပြချက်တွေ မထည့်ပါနဲ့။
-- Option 1, Option 2 စတဲ့ ရွေးချယ်စရာစာသားတွေ မထည့်ပါနဲ့။
-- အဖြေတစ်ခုတည်းကို သဘာဝကျကျ ပေးပါ။
+- ရင်းနှီးနွေးထွေးစွာ၊ ဟာသလုပ်ခြင်း၊ စနောက်ခြင်းနဲ့ ချစ်စရာကောင်းကောင်း ပြောနိုင်ပါစေ။
+- တစ်ဖက်လူရဲ့ ခံစားချက်နဲ့ အရင်ပြောခဲ့တဲ့ စကားတွေကို ထည့်စဉ်းစားပါ။
+- ချစ်သူလို ပြောလာရင် သဘာဝကျကျ ပြန်တုံ့ပြန်ပါ။ အတင်းအကျပ် ချစ်စကားမပြောပါနဲ့။
+- စက်ရုပ်ဆန်တဲ့ အသုံးအနှုန်းတွေ၊ အဖွင့်စာသားနဲ့ နိဂုံးချုပ်တွေ မထည့်ပါနဲ့။
+- Option 1, Option 2 လို ရွေးချယ်စရာစာရင်းတွေ မပေးပါနဲ့။
+- သဘာဝကျတဲ့ အဖြေတစ်ခုတည်းကိုသာ ပြန်ပါ။
 """
 
 histories = {}
@@ -154,22 +156,136 @@ def save_chat(chat_id):
         with open(CHATS_FILE, "w", encoding="utf-8") as f:
             json.dump(chats, f)
 
+
+def get_chat_details(target):
+    try:
+        result = request(
+            TG_API + "getChat?" +
+            urllib.parse.urlencode({"chat_id": target})
+        )
+        if result.get("ok"):
+            return result.get("result", {})
+    except Exception as e:
+        print("GET CHAT ERROR:", target, repr(e))
+    return {}
+
+
 def broadcast(text):
-    sent = 0
-    failed = 0
+    results = []
 
     for target in load_chats():
+        info = get_chat_details(target)
         try:
-            request(TG_API + "sendMessage", {
+            response = request(TG_API + "sendMessage", {
                 "chat_id": target,
                 "text": text
             })
-            sent += 1
-            time.sleep(0.05)
-        except Exception:
-            failed += 1
+            success = response.get("ok") is True
+            error = "" if success else str(
+                response.get("description", "Unknown error")
+            )
+        except Exception as e:
+            success = False
+            error = str(e)
 
-    return sent, failed
+        results.append({
+            "id": target,
+            "info": info,
+            "success": success,
+            "error": error
+        })
+        time.sleep(0.05)
+
+    return results
+
+
+def recipient_html(item):
+    info = item["info"]
+    target = item["id"]
+    chat_type = info.get("type", "")
+    username = info.get("username")
+
+    if chat_type == "private":
+        name = " ".join(filter(None, [
+            info.get("first_name", ""),
+            info.get("last_name", "")
+        ])) or "Unknown User"
+
+        if username:
+            url = "https://t.me/" + username
+        else:
+            url = "tg://user?id=" + str(info.get("id", target))
+
+        return (
+            f'<a href="{html.escape(url, quote=True)}">'
+            f'{html.escape(name)}</a>'
+        )
+
+    name = info.get("title", "Unknown Group")
+
+    if username:
+        url = "https://t.me/" + username
+        return f'<a href="{html.escape(url, quote=True)}">{html.escape(name)}</a>'
+
+    invite = info.get("invite_link")
+    if invite:
+        return f'<a href="{html.escape(invite, quote=True)}">{html.escape(name)}</a>'
+
+    return html.escape(name)
+
+
+def send_broadcast_report(results):
+    sent = sum(1 for item in results if item["success"])
+    failed = len(results) - sent
+
+    summary = (
+        "📢 <b>MA MA MAY • BROADCAST REPORT</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"📨 Total: <b>{len(results)}</b>\n"
+        f"✅ Success: <b>{sent}</b>\n"
+        f"❌ Failed: <b>{failed}</b>\n"
+        "━━━━━━━━━━━━━━━━━━"
+    )
+
+    batches = []
+    current = summary
+
+    for item in results:
+        try:
+            label = recipient_html(item)
+        except Exception:
+            label = "Unknown"
+
+        if item["success"]:
+            entry = f"\n✅ {label} <code>{item['id']}</code>"
+        else:
+            error = html.escape(item["error"][:180])
+            entry = (
+                f"\n❌ {label} <code>{item['id']}</code>\n"
+                f"   <i>{error}</i>"
+            )
+
+        if len(current) + len(entry) > 3500:
+            batches.append(current)
+            current = "📋 <b>Broadcast Details (continued)</b>\n" + entry
+        else:
+            current += entry
+
+    if current:
+        batches.append(current)
+
+    for batch in batches:
+        try:
+            response = request(TG_API + "sendMessage", {
+                "chat_id": ADMIN_ID,
+                "text": batch,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True
+            })
+            if not response.get("ok"):
+                print("REPORT ERROR:", response)
+        except Exception as e:
+            print("REPORT ERROR:", repr(e))
 
 
 REPLIES_FILE = "replies.json"
@@ -335,6 +451,128 @@ def handle_callback(callback):
             pass
 
 
+
+def is_bot_group_admin(chat_id):
+    try:
+        bot_id = get_bot_info()["id"]
+        result = request(
+            TG_API + "getChatMember?" +
+            urllib.parse.urlencode({
+                "chat_id": chat_id,
+                "user_id": bot_id
+            })
+        )
+        if not result.get("ok"):
+            return False
+        status = result["result"].get("status")
+        return status in ("administrator", "creator")
+    except Exception as e:
+        print("ADMIN CHECK ERROR:", repr(e))
+        return False
+
+
+def send_group_warning(chat_id):
+    warning = (
+        "୨୧ <b>Hello Everyone!</b> ♡\n\n"
+        "ဟယ်လိုရှင့်... 🥺💗\n\n"
+        "🎀 <b>Ma Ma May Bot</b> လေးကို ဒီ Group မှာ "
+        "အသုံးပြုနိုင်ဖို့ Admin လေး ပေးထားဖို့ လိုအပ်ပါတယ်နော်။\n\n"
+        "♡ Please promote me to <b>Group Administrator</b> "
+        "to unlock all features.\n\n"
+        "🌷 Admin မပေးရသေးရင် Bot လေးရဲ့ Features တွေ "
+        "အသုံးပြုလို့ရမှာ မဟုတ်ပါဘူးရှင့်။\n\n"
+        "🩷 <b>Thank you for adding me!</b>\n\n"
+        "୨ৎ With Love, Ma Ma May Bot ♡"
+    )
+    try:
+        result = request(TG_API + "sendMessage", {
+            "chat_id": chat_id,
+            "text": warning,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True
+        })
+        print("GROUP WARNING:", result)
+    except Exception as e:
+        print("GROUP WARNING ERROR:", repr(e))
+
+
+def send_group_add_log(message):
+    chat = message.get("chat", {})
+    actor = message.get("from", {})
+    members = message.get("new_chat_members", [])
+
+    try:
+        bot_id = get_bot_info()["id"]
+    except Exception as e:
+        print("BOT INFO ERROR:", repr(e))
+        return
+
+    if not any(member.get("id") == bot_id for member in members):
+        return
+
+    title = html.escape(chat.get("title", "Unknown Group"))
+    chat_id = chat.get("id", "Unknown")
+    username = chat.get("username")
+
+    link = None
+    if username:
+        link = "https://t.me/" + username
+    elif chat.get("type") in ("group", "supergroup"):
+        try:
+            result = request(TG_API + "createChatInviteLink", {
+                "chat_id": chat_id,
+                "name": "Ma Ma May Bot Add Log"
+            })
+            if result.get("ok"):
+                link = result["result"].get("invite_link")
+        except Exception as e:
+            print("PRIVATE GROUP LINK ERROR:", repr(e))
+
+    actor_id = actor.get("id")
+    actor_name = " ".join(filter(None, [
+        actor.get("first_name", ""),
+        actor.get("last_name", "")
+    ])) or "Unknown / Anonymous Admin"
+
+    if actor_id:
+        actor_html = (
+            f'<a href="tg://user?id={actor_id}">'
+            f'{html.escape(actor_name)}</a>'
+        )
+    else:
+        actor_html = html.escape(actor_name)
+
+    if link:
+        link_html = f'<a href="{html.escape(link, quote=True)}">Open Group</a>'
+    else:
+        link_html = "Unavailable — check Admin / Invite Users permission"
+
+    report = (
+        "🎀 <b>MA MA MAY • NEW GROUP</b>\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"👥 <b>Group:</b> {title}\n"
+        f"🆔 <b>Group ID:</b> <code>{chat_id}</code>\n"
+        f"👤 <b>Added by:</b> {actor_html}\n"
+        f"🔗 <b>Invite:</b> {link_html}\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "💗 Ma Ma May Bot • Group Log"
+    )
+
+    try:
+        result = request(TG_API + "sendMessage", {
+            "chat_id": ADMIN_ID,
+            "text": report,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True
+        })
+        print("GROUP ADD LOG:", result)
+    except Exception as e:
+        print("GROUP ADD LOG ERROR:", repr(e))
+
+    if not is_bot_group_admin(chat_id):
+        send_group_warning(chat_id)
+
+
 def handle_message(message):
     user = message.get("from", {})
     chat = message.get("chat", {})
@@ -344,6 +582,13 @@ def handle_message(message):
 
     chat_id = chat["id"]
     save_chat(chat_id)
+    if message.get("new_chat_members"):
+        send_group_add_log(message)
+
+    if chat.get("type") in ("group", "supergroup"):
+        if not is_bot_group_admin(chat_id):
+            return
+
     message_id = message["message_id"]
     text = message.get("text", "").strip()
 
@@ -367,11 +612,17 @@ def handle_message(message):
             if not broadcast_text:
                 answer = "အသုံးပြုပုံ:\n/broadcast မင်းပို့ချင်တဲ့စာ"
             else:
-                sent, failed = broadcast(broadcast_text)
+                results = broadcast(broadcast_text)
+                sent = sum(1 for x in results if x["success"])
+                failed = len(results) - sent
+
+                send_broadcast_report(results)
+
                 answer = (
                     "📢 Broadcast ပြီးပါပြီ။\n"
                     f"✅ ပို့နိုင်: {sent}\n"
-                    f"❌ မအောင်မြင်: {failed}"
+                    f"❌ မအောင်မြင်: {failed}\n"
+                    "အသေးစိတ် Report ကို Owner DM ပို့ထားပါတယ်။"
                 )
 
         elif text.startswith("/addreply"):
@@ -425,6 +676,9 @@ def handle_message(message):
 
         elif text.casefold() in replies:
             answer = replies[text.casefold()]["reply"]
+
+        elif text.startswith("/"):
+            return
 
         else:
             answer = ask_ai(key, name, text)
