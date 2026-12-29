@@ -50,7 +50,12 @@ CONVERSATION:
 - တစ်ဖက်လူပြောတာကို တုံ့ပြန်ပြီး စကားဝိုင်းကို ကိုယ်တိုင်လည်း ဆက်ပါ။
 - တစ်ဖက်လူက စိတ်ညစ်နေရင် အားပေးပါ။ ပျော်နေရင် အတူပျော်ပေးပါ။
 - အမြဲတမ်း မေးခွန်းနဲ့ အဆုံးမသတ်ပါနဲ့။
-- စကားတိုသင့်ရင် တိုတို၊ ရှင်းပြသင့်ရင် ရှင်းပြပါ။
+- ဘယ်အကြောင်းအရာဖြစ်ဖြစ် တိုတိုနဲ့ လိုရင်းကိုသာ ဖြေပါ။
+- ပုံမှန်အားဖြင့် ၁-၃ ကြောင်းအတွင်း ဖြေပါ။
+- မလိုအပ်တဲ့ အပိုစကား၊ ထပ်နေတဲ့ ရှင်းပြချက်တွေ လုံးဝမထည့်ပါနဲ့။
+- မေးခွန်းကို တိုက်ရိုက်ဖြေပါ။ စာစီစာကုံးလို မရေးပါနဲ့။
+- အသေးစိတ်ရှင်းပြရန် တောင်းဆိုမှသာ လိုအပ်သလောက် ရှည်ပါ။
+- တိုတိုဖြေရင်း အရေးကြီးတဲ့အချက်နဲ့ အဓိပ္ပာယ် မပျောက်စေရပါ။
 - မြန်မာလိုလာရင် မြန်မာလို၊ English လာရင် English လို ပြန်ပါ။
 - Emoji ကို အခြေအနေနဲ့လိုက်ဖက်မှ သုံးပါ။
 - စကားပြောသလို ရေးပါ။ စာစီစာကုံး၊ စက်ရုပ်ဆန်တဲ့ စကားတွေ မသုံးပါနဲ့။
@@ -94,7 +99,7 @@ def ask_ai(key, name, message):
         "contents": contents,
         "generationConfig": {
             "temperature": 0.9,
-            "maxOutputTokens": 600
+            "maxOutputTokens": 300
         }
     }
 
@@ -685,18 +690,76 @@ def handle_message(message):
             else:
                 answer = "Reply မထည့်ရသေးပါဘူး။"
 
-        elif text.split()[0].split("@")[0] == "/start":
+        elif command == "/start":
             try:
                 import random
-                reactions = ["❤️", "🥰", "😍", "💖", "💗", "💕", "✨", "🌟", "🦋", "🎀", "😘", "😊", "🫶", "🔥", "🤍", "💜", "💙", "🥳"]
-                result = request(TG_API + "setMessageReaction", {
-                    "chat_id": chat_id,
-                    "message_id": message_id,
-                    "reaction": [{"type": "emoji", "emoji": random.choice(reactions)}]
-                })
-                print("REACTION RESULT:", result)
+
+                fallback_reactions = [
+                    "❤️", "🥰", "😍", "💖", "💗", "💕",
+                    "✨", "🌟", "🦋", "🎀", "😘", "😊",
+                    "🫶", "🔥", "🤍", "💜", "💙", "🥳"
+                ]
+
+                # Check reactions allowed in this specific chat
+                chat_info = request(
+                    TG_API + "getChat?" +
+                    urllib.parse.urlencode({"chat_id": chat_id})
+                )
+
+                allowed = []
+                if chat_info.get("ok"):
+                    for item in chat_info["result"].get(
+                        "available_reactions", []
+                    ):
+                        if item.get("type") == "emoji":
+                            emoji = item.get("emoji")
+                            if emoji:
+                                allowed.append(emoji)
+
+                candidates = allowed or fallback_reactions
+                random.shuffle(candidates)
+
+                reaction_success = False
+
+                for emoji in candidates:
+                    result = request(TG_API + "setMessageReaction", {
+                        "chat_id": chat_id,
+                        "message_id": message_id,
+                        "reaction": [{"type": "emoji", "emoji": emoji}]
+                    })
+
+                    if result.get("ok") is True:
+                        print(
+                            "REACTION SUCCESS:",
+                            "user_id=", user.get("id"),
+                            "chat_id=", chat_id,
+                            "emoji=", emoji
+                        )
+                        reaction_success = True
+                        break
+
+                    print(
+                        "REACTION FAILED:",
+                        "user_id=", user.get("id"),
+                        "chat_id=", chat_id,
+                        "emoji=", emoji,
+                        "error=", result.get("description", result)
+                    )
+
+                if not reaction_success:
+                    print(
+                        "REACTION UNAVAILABLE:",
+                        "user_id=", user.get("id"),
+                        "chat_type=", chat.get("type")
+                    )
+
             except Exception as e:
-                print("REACTION ERROR:", repr(e))
+                print(
+                    "REACTION ERROR:",
+                    "user_id=", user.get("id"),
+                    repr(e)
+                )
+
             send_welcome(chat_id, name)
             print("Welcome sent:", name)
             return
