@@ -494,7 +494,15 @@ def is_bot_group_admin(chat_id):
         return False
 
 
+group_warning_times = {}
+
 def send_group_warning(chat_id):
+    now = time.monotonic()
+    last_sent = group_warning_times.get(chat_id, 0)
+
+    if now - last_sent < 60:
+        return
+
     warning = (
         "୨୧ <b>Hello Everyone!</b> ♡\n\n"
         "ဟယ်လိုရှင့်... 🥺💗\n\n"
@@ -515,6 +523,8 @@ def send_group_warning(chat_id):
             "disable_web_page_preview": True
         })
         print("GROUP WARNING:", result)
+        if result.get("ok") is True:
+            group_warning_times[chat_id] = now
     except Exception as e:
         print("GROUP WARNING ERROR:", repr(e))
 
@@ -610,6 +620,7 @@ def handle_message(message):
 
     if chat.get("type") in ("group", "supergroup"):
         if not is_bot_group_admin(chat_id):
+            send_group_warning(chat_id)
             return
 
     message_id = message["message_id"]
