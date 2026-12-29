@@ -613,6 +613,15 @@ def handle_message(message):
     if not text:
         return
 
+    # Ignore every slash command except supported bot commands
+    first_word = text.split()[0].split("@")[0]
+    allowed_commands = {
+        "/start", "/broadcast", "/addreply",
+        "/delreply", "/listreply"
+    }
+    if text.startswith("/") and first_word not in allowed_commands:
+        return
+
     name = user.get("first_name", "Friend")
     key = f"{chat_id}_{user.get('id')}"
 
