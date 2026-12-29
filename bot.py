@@ -774,6 +774,7 @@ def handle_message(message):
             answer = ask_ai(key, name, text)
 
         if answer:
+            time.sleep(1)
             send_reply(chat_id, message_id, answer)
 
         print("Replied:", name)
